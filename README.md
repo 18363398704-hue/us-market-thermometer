@@ -1,42 +1,35 @@
-# 美股市场温度计 V1.0
+# 美股市场温度计 V1.1
 
-一个可部署到 Streamlit Community Cloud 的中文网页看板。
+## 内容
+- `app.py`：Streamlit 看板，QQQ/VOO 双栏布局、VIX/VXN/Put-Call、周线策略、回撤监控、估值展示。
+- `update_data.py`：下载并累积日线数据，生成 QQQ 周线信号和估值快照。
+- `.github/workflows/daily_update.yml`：GitHub Actions 工作日定时更新并提交历史数据。
+- `data/`：历史数据存储目录。
 
-## 功能
-- QQQ、SPY、VIX、VXN 收盘行情
-- QQQ/SPY 200日均线偏离
-- 所选历史区间内的收盘价回撤
-- CNN 恐惧贪婪指数（非官方公开接口，可能不可用）
-- QQQ 三周累计回调 5% 监测
-- QQQ 20周线上穿30周线且价格站上两线的重新入场监测
-- 日线和周线图表
+## 部署步骤
+1. 解压 ZIP，将 `app.py`、`update_data.py`、`requirements.txt`、`README.md`、`.github/` 和 `data/` 上传到 GitHub 仓库根目录。
+2. Streamlit Community Cloud 继续使用仓库根目录的 `app.py`。
+3. GitHub 仓库进入 Settings → Actions → General → Workflow permissions，设置为 **Read and write permissions**。
+4. 进入 Actions，手动运行 **Daily US market data update**。首次运行后会生成 `data/daily_prices.csv`、`data/qqq_signals.csv`、`data/valuation_history.csv` 和 `data/latest_snapshot.json`。
+5. 检查 Actions 成功并已提交数据，再刷新 Streamlit。
 
-## 本地运行
-建议 Python 3.10+：
+## 策略规则（按用户确认原样实现）
+- 回调触发：连续三根已完成周K，每周收盘价都低于当周20周线和30周线；第三周收盘相对第一周收盘收益严格小于 -5%，即 `week3_close / week1_close - 1 < -0.05`。
+- 重新买入：20周线上穿30周线，且周收盘同时高于两条均线。
+- 不使用未完成的本周周K。
 
+## 数据口径和限制
+- 行情由 Yahoo Finance/yfinance 提供，可能延迟、限流或缺失。
+- VOO 替代旧版 SPY。
+- 情绪档位按 VIX/VXN 阈值分层；Put/Call Ratio 只显示原始读数，不杜撰分档阈值。档位倍数仅为观察参考，不是仓位建议。
+- Forward PE 尽量读取 Yahoo Finance 字段；该字段可能缺失。
+- 10年估值分位暂不伪造。要提供可信分位，需要接入可验证的历史估值序列数据源；当前缺失时显示“暂无数据”。
+- 策略回撤曲线是根据周收盘和信号状态生成的监控曲线，不含真实成交、滑点和费用，不保证最大回撤低于25%。
+- 定时任务按 UTC 22:30 工作日运行；夏令时/冬令时会影响与美股收盘的相对时间。更新使用当时最新已完成日线，节假日没有交易数据时不会伪造数据。
+
+## 本地测试
 ```bash
 pip install -r requirements.txt
+python update_data.py
 streamlit run app.py
 ```
-
-## 发布为网页
-1. 将本目录文件上传到一个 GitHub 仓库。
-2. 登录 https://share.streamlit.io/ ，连接 GitHub。
-3. 选择仓库和 `app.py`，部署。
-4. 部署后会得到一个可在手机/电脑打开的网页地址。
-
-## 更新机制
-- 页面打开时调用 Yahoo Finance 获取数据。
-- Streamlit 缓存最长 24 小时；侧边栏有“清除缓存并刷新数据”。
-- 这不是后台定时任务：若希望每天固定时间自动落库、即使无人访问也更新，需要再加 GitHub Actions/云函数和持久化数据库。
-- CNN Fear & Greed 使用非官方接口，可能随时变化；失败时明确显示不可用。
-
-## 重要口径
-- 200日均线基于复权收盘价计算。
-- 高点回撤 = 最新收盘价 / 所选历史范围最高收盘价 - 1。
-- 三周回调 = 最近已完成周收盘价 / 三周前已完成周收盘价 - 1。
-- 重新入场只在周线 20 周均线从下向上穿越 30 周均线，且当周收盘站上两条均线时触发。
-- 当前版本没有 PE 历史分位数据；不要把缺失数据当作估值中性。
-
-## 风险
-策略信号不保证最大回撤低于 25%，不能替代风险管理。Yahoo Finance 和 CNN 接口均非本项目控制，数据可能延迟、修订或中断。
