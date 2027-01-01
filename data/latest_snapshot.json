@@ -1,5 +1,5 @@
 {
-  "updated_at_utc": "2026-12-31T02:52:20.259507+00:00",
+  "updated_at_utc": "2027-01-01T02:58:16.372898+00:00",
   "tickers": [
     "QQQ",
     "VOO",
@@ -7,6 +7,6 @@
     "^VXN",
     "^CPC"
   ],
-  "price_rows": 24206,
+  "price_rows": 24210,
   "note": "10-year valuation percentile omitted until a reliable historical valuation feed is configured."
 }
